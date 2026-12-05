@@ -629,7 +629,7 @@
     document.querySelectorAll("#fp-cats [data-cat]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cat === state.category)));
     const n = filtersN(), fn = $("#filters-n");
     fn.hidden = n === 0; fn.textContent = String(n);
-    $("#open-filters").setAttribute("aria-label", n ? `${t("filters")} · ${t("filter_active", { n })}` : t("filters"));
+    $("#open-filters").setAttribute("aria-label", n ? `${t("filters")} ${n} · ${t("filter_active", { n })}` : t("filters"));
     $("#fp-reset").disabled = isDefault();
   }
 
