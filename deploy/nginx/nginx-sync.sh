@@ -10,7 +10,7 @@
 # script a un site : le modifier ici, puis le recopier tel quel dans les autres
 # depots. Un `diff` entre les trois copies doit toujours etre vide.
 #
-# `check` sort en 0 si la VM est conforme au depot, en 1 s'il y a derive.
+# `check` sort en 0 si conforme, en 1 si derive, en 2 si controle impossible sans derive detectee.
 # `apply` ne laisse pas nginx casse : sauvegarde de chaque cible existante,
 # `nginx -t` apres copie, rechargement surveille, verification du comportement
 # reel, et restauration complete des que l'une de ces etapes echoue.
@@ -95,6 +95,7 @@ TMP_DIFF="$(mktemp)"
 trap 'rm -f "$TMP_DIFF"' EXIT
 
 drift=0
+erreur_comparaison=0
 echo "==> [$SITE] Comparaison depot -> VM"
 for i in "${!srcs[@]}"; do
   src="${srcs[$i]}"; dst="${dsts[$i]}"
@@ -103,6 +104,9 @@ for i in "${!srcs[@]}"; do
     drift=1
   elif diff -u "$dst" "$src" > "$TMP_DIFF" 2>/dev/null; then
     echo "  conforme : $dst"
+  elif [[ $? -gt 1 && "$ACTION" == "check" ]]; then
+    echo "  COMPARAISON IMPOSSIBLE : $dst" >&2
+    erreur_comparaison=1
   else
     echo "  DERIVE : $dst  (- VM / + depot)"
     sed 's/^/    /' "$TMP_DIFF"
@@ -131,6 +135,7 @@ fi
 
 if [[ "$ACTION" == "check" ]]; then
   if [[ "$drift" -eq 0 ]]; then
+    if [[ "$erreur_comparaison" -ne 0 ]]; then exit 2; fi
     echo "==> Aucune derive."
     exit 0
   fi
